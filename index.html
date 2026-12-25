@@ -1,0 +1,1877 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ДАЛАЛОГИСТИК — Сеть складов в Казахстане</title>
+  <style>
+    :root {
+      --bg: #111315;
+      --surface: #181B1F;
+      --surface-alt: #EFECE6;
+      --ink: #F5F4F0;
+      --ink-dark: #141619;
+      --muted: #9BA1AA;
+      --muted-dark: #555B64;
+      --accent: #F59E0B;
+      --accent-hover: #D97706;
+      --wa: #22C55E;
+      --wa-hover: #16A34A;
+      --danger: #EF4444;
+      --line: rgba(245, 244, 240, 0.12);
+      --line-dark: rgba(20, 22, 25, 0.14);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    body.locked { overflow: hidden; }
+    body:not(.role-admin) .admin-only { display: none !important; }
+    body:not(.role-client) .client-only { display: none !important; }
+
+    .auth-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: var(--bg);
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+    }
+
+    .auth-gate.hidden { display: none; }
+
+    .auth-left {
+      padding: 48px 6%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-right: 1px solid var(--line);
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.08), transparent 45%), var(--surface);
+    }
+
+    .auth-left h2 {
+      font-size: clamp(2.1rem, 4vw, 3.4rem);
+      line-height: 1.02;
+      letter-spacing: -0.025em;
+      max-width: 15ch;
+      margin-top: 20px;
+    }
+
+    .auth-left p { color: var(--muted); max-width: 44ch; margin-top: 16px; }
+
+    .auth-meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+      border-top: 1px solid var(--line);
+      padding-top: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .auth-right {
+      padding: 48px 6%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background: var(--bg);
+    }
+
+    .auth-box { max-width: 420px; width: 100%; }
+    .auth-title { font-size: 1.5rem; font-weight: 800; margin-bottom: 6px; }
+    .auth-sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 20px; }
+
+    .role-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .role-btn {
+      padding: 11px 12px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+    }
+
+    .role-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--ink-dark);
+    }
+
+    .auth-field { margin-bottom: 16px; }
+    .auth-error { color: var(--danger); font-size: 0.86rem; min-height: 22px; margin-top: 8px; }
+
+    .auth-hint {
+      margin-top: 18px;
+      padding: 12px 14px;
+      border: 1px dashed var(--line);
+      color: var(--muted);
+      font-size: 0.8rem;
+      line-height: 1.6;
+    }
+
+    .auth-hint strong { color: var(--ink); }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 5%;
+      background: rgba(17, 19, 21, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    .brand-mark {
+      width: 14px;
+      height: 14px;
+      background: var(--accent);
+      transform: rotate(45deg);
+      display: inline-block;
+    }
+
+    nav { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+
+    nav a {
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 0.88rem;
+      letter-spacing: 0.04em;
+      opacity: 0.82;
+    }
+
+    nav a:hover { opacity: 1; color: var(--accent); }
+
+    .role-badge {
+      padding: 6px 10px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+    }
+
+    .nav-wa {
+      padding: 9px 14px;
+      border: 1px solid var(--wa);
+      color: var(--wa) !important;
+      opacity: 1 !important;
+      font-weight: 600;
+    }
+
+    .nav-wa:hover { background: var(--wa); color: var(--ink-dark) !important; }
+
+    .nav-cta {
+      padding: 10px 16px;
+      border: 1px solid var(--accent);
+      color: var(--accent) !important;
+      opacity: 1 !important;
+      font-weight: 600;
+    }
+
+    .nav-cta:hover { background: var(--accent); color: var(--ink-dark) !important; }
+
+    .logout-btn {
+      background: transparent;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      padding: 9px 14px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .logout-btn:hover { border-color: var(--ink); color: var(--ink); }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.35fr 0.65fr;
+      min-height: 76vh;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .hero-main {
+      padding: 64px 5% 56px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-right: 1px solid var(--line);
+    }
+
+    .eyebrow {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      font-size: clamp(2.6rem, 5.4vw, 4.9rem);
+      line-height: 0.98;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      max-width: 14ch;
+    }
+
+    h1 span { color: var(--accent); }
+
+    .hero-sub { margin-top: 28px; max-width: 52ch; color: var(--muted); font-size: 1.05rem; }
+    .hero-actions { margin-top: 38px; display: flex; flex-wrap: wrap; gap: 14px; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--ink-dark);
+      border: none;
+      padding: 15px 22px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-wa {
+      background: var(--wa);
+      color: var(--ink-dark);
+      border: none;
+      padding: 15px 20px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-wa:hover { background: var(--wa-hover); }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      padding: 15px 20px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hero-rail {
+      display: grid;
+      grid-template-rows: repeat(3, 1fr);
+      background: var(--surface);
+    }
+
+    .rail-stat {
+      padding: 28px 32px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .rail-stat:last-child { border-bottom: none; }
+    .rail-num { font-size: clamp(2.1rem, 3.4vw, 3.2rem); font-weight: 800; line-height: 1; }
+    .rail-num small { color: var(--accent); font-size: 0.55em; margin-left: 4px; }
+    .rail-label { margin-top: 8px; color: var(--muted); font-size: 0.86rem; }
+
+    .cities-section {
+      background: var(--surface-alt);
+      color: var(--ink-dark);
+      padding: 72px 5%;
+      border-bottom: 1px solid var(--line-dark);
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 20px;
+      margin-bottom: 32px;
+    }
+
+    .section-tag {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      font-weight: 700;
+      color: var(--muted-dark);
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    h2 { font-size: clamp(2rem, 3.6vw, 3rem); line-height: 1.05; letter-spacing: -0.025em; font-weight: 800; }
+
+    .city-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .city-btn {
+      padding: 10px 16px;
+      border: 1px solid var(--ink-dark);
+      background: transparent;
+      color: var(--ink-dark);
+      font-weight: 700;
+      font-size: 0.84rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+    }
+
+    .city-btn.active, .city-btn:hover { background: var(--ink-dark); color: var(--surface-alt); }
+
+    .city-board {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      border-top: 2px solid var(--ink-dark);
+      border-bottom: 2px solid var(--ink-dark);
+    }
+
+    .city-info { padding: 34px 34px 34px 0; border-right: 1px solid var(--line-dark); }
+    .city-code { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.14em; color: var(--accent-hover); text-transform: uppercase; }
+    .city-title { font-size: 2.1rem; font-weight: 800; margin: 6px 0 12px; }
+    .city-desc { color: var(--muted-dark); max-width: 54ch; margin-bottom: 24px; }
+
+    .city-specs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line-dark);
+    }
+
+    .spec-val { font-size: 1.35rem; font-weight: 800; color: var(--ink-dark); }
+    .spec-key { font-size: 0.78rem; color: var(--muted-dark); text-transform: uppercase; letter-spacing: 0.05em; }
+
+    .city-side {
+      padding: 34px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: rgba(20, 22, 25, 0.04);
+    }
+
+    .city-side h3 { font-size: 1.05rem; margin-bottom: 14px; text-transform: uppercase; letter-spacing: 0.06em; }
+    .feature-list { list-style: none; display: grid; gap: 10px; margin-bottom: 24px; font-size: 0.94rem; }
+    .feature-list li::before { content: "▪ "; color: var(--accent-hover); font-weight: bold; }
+    .city-actions { display: grid; gap: 10px; }
+
+    .add-city-box {
+      margin-top: 28px;
+      padding-top: 24px;
+      border-top: 1px solid var(--line-dark);
+    }
+
+    .add-city-box summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.92rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .add-city-grid {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .add-city-box input {
+      background: #fff;
+      color: var(--ink-dark);
+      border-color: var(--line-dark);
+    }
+
+    .zones-section { padding: 72px 5%; border-bottom: 1px solid var(--line); }
+
+    .zone-row {
+      display: grid;
+      grid-template-columns: 90px 1.3fr 1fr 180px;
+      align-items: center;
+      gap: 24px;
+      padding: 26px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .zone-row:last-child { border-bottom: 1px solid var(--line); }
+    .zone-idx { font-size: 1.6rem; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .zone-name { font-size: 1.25rem; font-weight: 700; }
+    .zone-detail { color: var(--muted); font-size: 0.92rem; }
+    .zone-price { text-align: right; font-weight: 800; font-size: 1.1rem; }
+    .zone-price small { display: block; font-weight: 400; font-size: 0.78rem; color: var(--muted); }
+
+    /* ===== СКЛАДСКОЙ AI-ПОМОЩНИК (СТИЛЬ ДАЛАЛОГИСТИК) ===== */
+
+    .ai-section {
+      padding: 72px 5%;
+      border-bottom: 1px solid var(--line);
+      background: var(--bg);
+    }
+
+    .ai-grid {
+      display: grid;
+      grid-template-columns: 0.78fr 1.22fr;
+      border: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    .ai-sidebar {
+      padding: 28px;
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .ai-bot-head {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .ai-mark {
+      width: 44px;
+      height: 44px;
+      background: var(--accent);
+      color: var(--ink-dark);
+      font-weight: 800;
+      font-size: 0.85rem;
+      letter-spacing: 0.08em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .ai-bot-title { font-weight: 800; font-size: 1rem; }
+    .ai-bot-status {
+      font-size: 0.78rem;
+      color: var(--wa);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .ai-bot-status::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      background: var(--wa);
+      display: inline-block;
+    }
+
+    .ai-quick-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+
+    .ai-quick-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .ai-quick-btn {
+      text-align: left;
+      padding: 10px 12px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+
+    .ai-quick-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .ai-sidebar-note {
+      font-size: 0.8rem;
+      color: var(--muted);
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+    }
+
+    .ai-chat-panel {
+      display: flex;
+      flex-direction: column;
+      min-height: 470px;
+      max-height: 540px;
+    }
+
+    .ai-messages {
+      flex: 1;
+      padding: 24px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .ai-msg {
+      display: flex;
+      flex-direction: column;
+      max-width: 82%;
+    }
+
+    .ai-msg.bot { align-self: flex-start; }
+    .ai-msg.user { align-self: flex-end; }
+
+    .ai-msg-meta {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .ai-msg.user .ai-msg-meta { text-align: right; }
+
+    .ai-bubble {
+      padding: 13px 16px;
+      font-size: 0.92rem;
+      line-height: 1.55;
+      white-space: pre-line;
+    }
+
+    .ai-msg.bot .ai-bubble {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--accent);
+      color: var(--ink);
+    }
+
+    .ai-msg.user .ai-bubble {
+      background: var(--accent);
+      color: var(--ink-dark);
+      font-weight: 600;
+    }
+
+    .ai-typing {
+      display: none;
+      padding: 0 24px 12px;
+      font-size: 0.8rem;
+      color: var(--accent);
+      letter-spacing: 0.05em;
+    }
+
+    .ai-typing.active { display: block; }
+
+    .ai-input-row {
+      display: flex;
+      gap: 10px;
+      padding: 16px 24px;
+      border-top: 1px solid var(--line);
+      background: var(--bg);
+    }
+
+    .ai-input-row input {
+      flex: 1;
+    }
+
+    .ai-footer-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 24px 14px;
+      background: var(--bg);
+      border-top: 1px solid var(--line);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .ai-text-btn {
+      background: transparent;
+      border: none;
+      color: var(--accent);
+      cursor: pointer;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 700;
+    }
+
+    .ai-text-btn:hover { text-decoration: underline; }
+
+    .booking-section { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); }
+    .booking-left { padding: 72px 5%; border-right: 1px solid var(--line); }
+    .booking-left p { margin-top: 18px; color: var(--muted); max-width: 44ch; }
+
+    .contact-channels { margin-top: 28px; display: grid; gap: 12px; max-width: 460px; }
+
+    .channel-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+
+    .channel-label { display: block; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+    .channel-link { color: var(--ink); text-decoration: none; font-weight: 700; font-size: 0.95rem; }
+    .channel-link.wa-text { color: var(--wa); }
+
+    .copy-btn {
+      background: transparent;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      padding: 6px 10px;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+    }
+
+    .booking-right { padding: 72px 5%; background: var(--surface); }
+    form { display: grid; gap: 16px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    label {
+      display: block;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 12px 14px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    input:focus, select:focus { border-color: var(--accent); }
+    .form-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
+    .form-status { margin-top: 8px; font-size: 0.9rem; color: var(--accent); min-height: 22px; }
+
+    .db-section { padding: 64px 5%; border-bottom: 1px solid var(--line); background: var(--surface); }
+    .db-actions { display: flex; gap: 10px; }
+    .db-table-wrap { overflow-x: auto; margin-top: 24px; border: 1px solid var(--line); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 14px 16px; text-align: left; border-bottom: 1px solid var(--line); }
+    th { background: var(--bg); color: var(--muted); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.08em; }
+    .del-btn {
+      background: transparent;
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      color: var(--danger);
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    footer {
+      padding: 28px 5%;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
+    .footer-links a { color: var(--muted); text-decoration: none; }
+    .footer-links a.wa-footer { color: var(--wa); font-weight: 600; }
+
+    @media (max-width: 960px) {
+      .auth-gate, .hero, .city-board, .ai-grid, .booking-section, .add-city-grid { grid-template-columns: 1fr; }
+      .auth-left { display: none; }
+      .hero-main, .city-info, .ai-sidebar, .booking-left { border-right: none; border-bottom: 1px solid var(--line); }
+      .city-info { border-bottom-color: var(--line-dark); padding: 0 0 28px 0; }
+      .city-side { padding: 28px 0 0 0; background: transparent; }
+      .zone-row { grid-template-columns: 60px 1fr; }
+      .zone-price { text-align: left; }
+    }
+
+    @media (max-width: 600px) {
+      nav a:not(.nav-cta):not(.nav-wa) { display: none; }
+      .form-row, .city-specs { grid-template-columns: 1fr; }
+      .ai-msg { max-width: 94%; }
+    }
+  </style>
+</head>
+<body class="locked">
+
+  <div id="authGate" class="auth-gate" role="dialog" aria-modal="true" aria-labelledby="authHeading">
+    <div class="auth-left">
+      <a href="#" class="brand"><span class="brand-mark"></span>ДАЛАЛОГИСТИК</a>
+      <div>
+        <div class="eyebrow">Рөлдік доступ · Клиент және Админ</div>
+        <h2 id="authHeading">Вход в систему складских терминалов</h2>
+        <p>Клиент өзінің өтінімдерін және AI-көмекшіні пайдаланады. Админ қалаларды басқарады және барлық өтінімдерді көреді.</p>
+      </div>
+      <div class="auth-meta">
+        <span>Алматы · Астана · Шымкент</span>
+        <span>Талдыкорган · Караганда</span>
+      </div>
+    </div>
+
+    <div class="auth-right">
+      <div class="auth-box">
+        <div class="auth-title">Авторизация</div>
+        <p class="auth-sub">Рөлді таңдап, логин мен парольді енгізіңіз</p>
+
+        <div class="role-switch" role="group" aria-label="Рөлді таңдау">
+          <button type="button" id="roleClientBtn" class="role-btn active" data-role="client">Клиент</button>
+          <button type="button" id="roleAdminBtn" class="role-btn" data-role="admin">Админ</button>
+        </div>
+
+        <form id="loginForm">
+          <div class="auth-field">
+            <label for="loginInput">Логин</label>
+            <input id="loginInput" name="login" type="text" autocomplete="username" placeholder="client" required />
+          </div>
+          <div class="auth-field">
+            <label for="passwordInput">Пароль</label>
+            <input id="passwordInput" name="password" type="password" autocomplete="current-password" placeholder="2026" required />
+          </div>
+          <button type="submit" class="btn-primary" style="width: 100%;">Войти на сайт</button>
+          <div id="authError" class="auth-error" role="alert"></div>
+        </form>
+        <div class="auth-hint">
+          <strong>Клиент:</strong> логин <code>client</code>, пароль <code>2026</code><br />
+          <strong>Админ:</strong> логин <code>admin</code> (немесе <code>sklad</code>), пароль <code>admin2026</code> (немесе <code>2026</code>)
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <header>
+    <a href="#" class="brand"><span class="brand-mark"></span>ДАЛАЛОГИСТИК</a>
+    <nav>
+      <span id="currentRoleBadge" class="role-badge">Рөл: —</span>
+      <a href="#cities">Города</a>
+      <a href="#zones">Зоны и ставки</a>
+      <a href="#aiAssistant">AI-помощник</a>
+      <a href="#dbOrders">
+        <span class="client-only">Мои заявки</span>
+        <span class="admin-only">База заявок</span>
+      </a>
+      <a href="https://wa.me/77010000000" target="_blank" rel="noopener noreferrer" class="nav-wa">WhatsApp</a>
+      <a href="#booking" class="nav-cta client-only">Забронировать место</a>
+      <button type="button" id="logoutBtn" class="logout-btn">Выйти</button>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <div class="hero-main">
+      <div>
+        <div class="eyebrow">Складская сеть Казахстана · Класс А и B+</div>
+        <h1>Хранение грузов от юга до <span>севера</span></h1>
+        <p class="hero-sub">
+          Единый учёт остатков и быстрая отгрузка в ключевых транспортных узлах страны.
+          Подходит для e-commerce, дистрибьюторов, строительных материалов и FMCG.
+        </p>
+        <div class="hero-actions">
+          <a href="#cities" class="btn-primary">Выбрать город</a>
+          <a href="#aiAssistant" class="btn-ghost">Спросить AI-помощника</a>
+          <a href="https://wa.me/77010000000" target="_blank" rel="noopener noreferrer" class="btn-wa">Написать в WhatsApp</a>
+        </div>
+      </div>
+    </div>
+
+    <aside class="hero-rail">
+      <div class="rail-stat">
+        <div class="rail-num"><span id="heroCityCount">5</span><small>городов</small></div>
+        <div class="rail-label" id="heroCityList">Алматы, Астана, Шымкент, Талдыкорган, Караганда</div>
+      </div>
+      <div class="rail-stat">
+        <div class="rail-num">84 000<small>м²</small></div>
+        <div class="rail-label">Суммарная площадь паллетного и напольного хранения</div>
+      </div>
+      <div class="rail-stat">
+        <div class="rail-num">24/7<small>доступ</small></div>
+        <div class="rail-label">Круглосуточная охрана, видеонаблюдение и WMS-учёт</div>
+      </div>
+    </aside>
+  </section>
+
+  <section id="cities" class="cities-section">
+    <div class="section-head">
+      <div>
+        <span class="section-tag">Региональные терминалы (базада сақталады)</span>
+        <h2>Выберите город присутствия</h2>
+      </div>
+      <div class="city-tabs" id="cityTabs" role="tablist" aria-label="Города сети складов"></div>
+    </div>
+
+    <div class="city-board" id="cityBoard">
+      <div class="city-info">
+        <div class="city-code" id="cityCode">ХАБ</div>
+        <h3 class="city-title" id="cityTitle">Жүктелуде...</h3>
+        <p class="city-desc" id="cityDesc"></p>
+        <div class="city-specs">
+          <div>
+            <div class="spec-val" id="cityArea">—</div>
+            <div class="spec-key">Площадь терминала</div>
+          </div>
+          <div>
+            <div class="spec-val" id="cityTemp">—</div>
+            <div class="spec-key">Температурный режим</div>
+          </div>
+          <div>
+            <div class="spec-val" id="cityDocks">—</div>
+            <div class="spec-key">Ворота приёмки</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="city-side">
+        <div>
+          <h3>Доступно на площадке</h3>
+          <ul class="feature-list" id="cityFeatures"></ul>
+        </div>
+        <div class="city-actions">
+          <a id="cityWaCta" href="https://wa.me/77010000000" target="_blank" rel="noopener noreferrer" class="btn-wa">
+            WhatsApp — филиал
+          </a>
+          <a href="#booking" class="btn-primary client-only" id="cityCta">
+            Запросить ставку
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <details class="add-city-box admin-only">
+      <summary>+ Базаға жаңа қала / қойма терминалын қосу (тек Админ)</summary>
+      <form id="addCityForm" style="margin-top: 16px;">
+        <div class="add-city-grid">
+          <input type="text" id="newCityName" placeholder="Қала (мыс: Ақтөбе)" required />
+          <input type="text" id="newCityTitle" placeholder="Атауы (Ақтөбе — Батыс хаб)" required />
+          <input type="text" id="newCityArea" placeholder="Ауданы (12 000 м²)" required />
+          <input type="text" id="newCityWa" placeholder="WhatsApp (77010000000)" />
+        </div>
+        <div>
+          <button type="submit" class="btn-primary">Қаланы базаға қосу</button>
+        </div>
+      </form>
+    </details>
+  </section>
+
+  <section id="zones" class="zones-section">
+    <div class="section-head">
+      <div>
+        <span class="section-tag">Форматы размещения</span>
+        <h2>Зоны хранения и ориентиры цен</h2>
+      </div>
+    </div>
+
+    <div class="zone-row">
+      <div class="zone-idx">01</div>
+      <div class="zone-name">Паллетное ответхранение</div>
+      <div class="zone-detail">Стеллажи до 6 ярусов, адресное хранение по штрихкоду, фотоотчёт приёмки.</div>
+      <div class="zone-price">от 290 ₸ <small>за паллето-место / сутки</small></div>
+    </div>
+
+    <div class="zone-row">
+      <div class="zone-idx">02</div>
+      <div class="zone-name">Напольные сектора и кросс-докинг</div>
+      <div class="zone-detail">Ровный антипылевой бетонный пол, быстрая перегрузка без длительного складирования.</div>
+      <div class="zone-price">от 2 400 ₸ <small>за м² / месяц</small></div>
+    </div>
+
+    <div class="zone-row">
+      <div class="zone-idx">03</div>
+      <div class="zone-name">Тёплые и охлаждаемые камеры</div>
+      <div class="zone-detail">Контроль микроклимата для косметики, бытовой химии, упаковки и продуктов.</div>
+      <div class="zone-price">от 3 600 ₸ <small>за м² / месяц</small></div>
+    </div>
+  </section>
+
+  <!-- ===== СКЛАДСКОЙ AI-ПОМОЩНИК ===== -->
+  <section id="aiAssistant" class="ai-section">
+    <div class="section-head">
+      <div>
+        <span class="section-tag">Складская консультация · Клиент және Админ</span>
+        <h2>AI-помощник по складам</h2>
+      </div>
+    </div>
+
+    <div class="ai-grid">
+      <aside class="ai-sidebar">
+        <div>
+          <div class="ai-bot-head">
+            <div class="ai-mark">AI</div>
+            <div>
+              <div class="ai-bot-title">ДАЛАЛОГИСТИК · Консультант</div>
+              <div class="ai-bot-status">Онлайн · Складская база</div>
+            </div>
+          </div>
+
+          <div style="margin-top: 18px;">
+            <div class="ai-quick-label">Частые вопросы клиента</div>
+            <div class="ai-quick-list">
+              <button type="button" class="ai-quick-btn" data-ai-q="Какие цены и зоны хранения на складе?">
+                Цены и зоны хранения
+              </button>
+              <button type="button" class="ai-quick-btn" data-ai-q="В каких городах есть терминалы и какая площадь?">
+                Города и площади складов
+              </button>
+              <button type="button" class="ai-quick-btn" data-ai-q="Как оформить приёмку или забронировать место?">
+                Приёмка и бронь места
+              </button>
+              <button type="button" class="ai-quick-btn" data-ai-q="Есть ли WMS-учёт, охрана 24/7 и кросс-докинг?">
+                WMS-учёт, охрана и кросс-докинг
+              </button>
+              <button type="button" class="ai-quick-btn" data-ai-q="Как связаться с диспетчером в WhatsApp?">
+                Контакты и WhatsApp
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ai-sidebar-note client-only">
+          Клиент режимі: сұрақ қойыңыз — көмекші терминалдар, бағалар мен сақтау шарттары бойынша жауап береді.
+        </div>
+        <div class="ai-sidebar-note admin-only">
+          Админ режимі: қосылған жаңа қалалар автоматты түрде AI-көмекші базасына түседі.
+        </div>
+      </aside>
+
+      <div class="ai-chat-panel">
+        <div id="aiMessages" class="ai-messages"></div>
+        <div id="aiTyping" class="ai-typing">ДАЛАЛОГИСТИК AI жауап дайындап жатыр...</div>
+
+        <form id="aiChatForm" class="ai-input-row">
+          <input
+            id="aiUserInput"
+            type="text"
+            placeholder="Спросите про паллеты, ставки, города, приёмку или WMS..."
+            autocomplete="off"
+          />
+          <button type="submit" class="btn-primary">Отправить</button>
+        </form>
+
+        <div class="ai-footer-bar">
+          <span id="aiScopeLabel">Тарих: Клиент</span>
+          <button type="button" id="aiClearBtn" class="ai-text-btn">Очистить чат</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="booking" class="booking-section client-only">
+    <div class="booking-left">
+      <span class="section-tag">Связь и расчёт · Клиент</span>
+      <h2>Свяжитесь с нами удобным способом</h2>
+      <p>Өтінім жіберсеңіз, сіздің аккаунтыңызда сақталады. Немесе WhatsApp-қа тікелей жазыңыз.</p>
+
+      <div class="contact-channels">
+        <div class="channel-item">
+          <div>
+            <span class="channel-label">WhatsApp диспетчерской</span>
+            <a href="https://wa.me/77010000000" target="_blank" rel="noopener noreferrer" class="channel-link wa-text">+7 (701) 000-00-00 · Открыть чат</a>
+          </div>
+          <button type="button" class="copy-btn" data-copy="+77010000000">Копировать</button>
+        </div>
+
+        <div class="channel-item">
+          <div>
+            <span class="channel-label">Телефон отдела аренды</span>
+            <a href="tel:+77273500000" class="channel-link">+7 (727) 350-00-00</a>
+          </div>
+          <button type="button" class="copy-btn" data-copy="+77273500000">Копировать</button>
+        </div>
+
+        <div class="channel-item">
+          <div>
+            <span class="channel-label">Telegram</span>
+            <a href="https://t.me/dalalogistic_kz" target="_blank" rel="noopener noreferrer" class="channel-link">@dalalogistic_kz</a>
+          </div>
+          <button type="button" class="copy-btn" data-copy="@dalalogistic_kz">Копировать</button>
+        </div>
+
+        <div class="channel-item">
+          <div>
+            <span class="channel-label">Электронная почта</span>
+            <a href="mailto:dispatch@dalalogistic.kz" class="channel-link">dispatch@dalalogistic.kz</a>
+          </div>
+          <button type="button" class="copy-btn" data-copy="dispatch@dalalogistic.kz">Копировать</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="booking-right">
+      <form id="warehouseForm">
+        <div class="form-row">
+          <div>
+            <label for="citySelect">Город склада</label>
+            <select id="citySelect" name="city"></select>
+          </div>
+          <div>
+            <label for="volumeInput">Объём (м² или паллет)</label>
+            <input id="volumeInput" name="volume" type="text" placeholder="Например: 120 паллет или 300 м²" required />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div>
+            <label for="nameInput">Имя или компания</label>
+            <input id="nameInput" name="name" type="text" placeholder="Асет / ТОО «Береке»" required />
+          </div>
+          <div>
+            <label for="phoneInput">Телефон или WhatsApp</label>
+            <input id="phoneInput" name="phone" type="tel" placeholder="+7 (701) 000-00-00" required />
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">Базаға сақтау</button>
+          <a id="formWaBtn" href="https://wa.me/77010000000" target="_blank" rel="noopener noreferrer" class="btn-wa">Отправить в WhatsApp</a>
+        </div>
+        <div class="form-status" id="formStatus" role="status"></div>
+      </form>
+    </div>
+  </section>
+
+  <section id="dbOrders" class="db-section">
+    <div class="section-head">
+      <div>
+        <span class="section-tag client-only">Клиент кабинеті · Сіздің өтінімдеріңіз</span>
+        <span class="section-tag admin-only">Админ панелі · Барлық өтінімдер (localStorage)</span>
+        <h2>
+          <span class="client-only">Мои заявки</span>
+          <span class="admin-only">Сохранённые заявки</span>
+          (<span id="ordersCount">0</span>)
+        </h2>
+      </div>
+      <div class="db-actions admin-only">
+        <button type="button" id="clearOrdersBtn" class="logout-btn">Базаны тазарту</button>
+      </div>
+    </div>
+
+    <div class="db-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Уақыты</th>
+            <th class="admin-only">Клиент</th>
+            <th>Қала</th>
+            <th>Көлемі</th>
+            <th>Аты / Компания</th>
+            <th>Байланыс</th>
+            <th class="admin-only">Әрекет</th>
+          </tr>
+        </thead>
+        <tbody id="ordersTableBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    <span>© 2026 ДАЛАЛОГИСТИК · Складская логистика по Казахстану</span>
+    <div class="footer-links">
+      <a href="https://wa.me/77010000000" target="_blank" rel="noopener noreferrer" class="wa-footer">WhatsApp</a>
+      <a href="https://t.me/dalalogistic_kz" target="_blank" rel="noopener noreferrer">Telegram</a>
+      <a href="tel:+77273500000">+7 (727) 350-00-00</a>
+      <a href="mailto:dispatch@dalalogistic.kz">dispatch@dalalogistic.kz</a>
+    </div>
+  </footer>
+
+  <script>
+    const ROLE_CREDENTIALS = {
+      client: {
+        logins: ["client", "user"],
+        passwords: ["2026", "client2026"],
+        label: "Клиент"
+      },
+      admin: {
+        logins: ["admin", "sklad"],
+        passwords: ["admin2026", "2026"],
+        label: "Админ"
+      }
+    };
+
+    const AUTH_SESSION_KEY = "dala_logistic_session_v2";
+    const DB_CITIES_KEY = "dala_logistic_cities_db_v1";
+    const DB_ORDERS_KEY = "dala_logistic_orders_db_v1";
+    const DB_AI_CHAT_KEY = "dala_logistic_ai_chat_v1";
+
+    const DEFAULT_CITIES = [
+      {
+        id: 1,
+        cityName: "Алматы",
+        code: "ХАБ · ЮЖНЫЙ РЕГИОН",
+        title: "Алматы — Талгарский тракт",
+        desc: "Крупнейший распределительный узел с удобным выездом на БАКАД и трассы в сторону Бишкека, Хоргоса и Жетысу.",
+        area: "28 500 м²",
+        temp: "+15°C … +22°C",
+        docks: "24 доки",
+        waPhone: "77010000000",
+        features: [
+          "Ответственное хранение от 1 паллеты и аренда блоков от 150 м²",
+          "Комплектация заказов и маркировка для маркетплейсов",
+          "Маневровые зоны для еврофур и малотоннажного транспорта"
+        ]
+      },
+      {
+        id: 2,
+        cityName: "Астана",
+        code: "ХАБ · СЕВЕРНЫЙ И ЦЕНТРАЛЬНЫЙ УЗЕЛ",
+        title: "Астана — Индустриальный коридор",
+        desc: "Опорный склад для снабжения столицы, северных и центральных областей с утеплёнными секциями под зимний сезон.",
+        area: "21 000 м²",
+        temp: "+12°C … +20°C",
+        docks: "18 доков",
+        waPhone: "77010000000",
+        features: [
+          "Утеплённые ворота с тамбур-шлюзами против теплопотерь",
+          "Консолидация грузов перед отправкой в регионы",
+          "Интеграция с 1С и выгрузка остатков по запросу"
+        ]
+      },
+      {
+        id: 3,
+        cityName: "Шымкент",
+        code: "ХАБ · ТРАНСГРАНИЧНЫЙ ЮГ",
+        title: "Шымкент — Объездная магистраль",
+        desc: "Стратегическая площадка на пересечении маршрутов на Ташкент, Тараз и Кызылорду для ускоренной дистрибуции.",
+        area: "15 200 м²",
+        temp: "+14°C … +24°C",
+        docks: "14 доков",
+        waPhone: "77010000000",
+        features: [
+          "Оперативная приёмка и кросс-докинг транзитных партий",
+          "Усиленная вентиляция и контроль влажности",
+          "Удобный подъезд крупнотоннажного транспорта"
+        ]
+      },
+      {
+        id: 4,
+        cityName: "Талдыкорган",
+        code: "ТЕРМИНАЛ · ЖЕТЫСУСКАЯ ОБЛАСТЬ",
+        title: "Талдыкорган — Промышленная зона",
+        desc: "Региональный склад для сокращения плеча доставки по области Жетысу и резервирования товаров рядом с Алматы.",
+        area: "7 800 м²",
+        temp: "+10°C … +22°C",
+        docks: "8 доков",
+        waPhone: "77010000000",
+        features: [
+          "Гибкие условия под сезонные и агропромышленные грузы",
+          "Прямые регулярные рейсы из хаба в Алматы",
+          "Закрытая охраняемая территория с КПП"
+        ]
+      },
+      {
+        id: 5,
+        cityName: "Караганда",
+        code: "ТЕРМИНАЛ · ЦЕНТР КАЗАХСТАНА",
+        title: "Караганда — Юго-Восточный сектор",
+        desc: "Удобная точка перевалочного хранения между севером и югом страны для оборудования, стройматериалов и товаров народного потребления.",
+        area: "11 500 м²",
+        temp: "+8°C … +20°C",
+        docks: "12 доков",
+        waPhone: "77010000000",
+        features: [
+          "Напольные и стеллажные зоны под тяжёлые и габаритные грузы",
+          "Погрузочно-разгрузочная техника с различным навесным оборудованием",
+          "Единый договор на несколько городов сети"
+        ]
+      }
+    ];
+
+    const authGate = document.getElementById("authGate");
+    const loginForm = document.getElementById("loginForm");
+    const loginInput = document.getElementById("loginInput");
+    const passwordInput = document.getElementById("passwordInput");
+    const authError = document.getElementById("authError");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const roleClientBtn = document.getElementById("roleClientBtn");
+    const roleAdminBtn = document.getElementById("roleAdminBtn");
+    const currentRoleBadge = document.getElementById("currentRoleBadge");
+
+    let selectedLoginRole = "client";
+    let activeSession = null;
+
+    function setSelectedLoginRole(role) {
+      selectedLoginRole = role === "admin" ? "admin" : "client";
+      roleClientBtn.classList.toggle("active", selectedLoginRole === "client");
+      roleAdminBtn.classList.toggle("active", selectedLoginRole === "admin");
+      loginInput.placeholder = selectedLoginRole === "admin" ? "admin" : "client";
+      passwordInput.placeholder = selectedLoginRole === "admin" ? "admin2026" : "2026";
+      authError.textContent = "";
+    }
+
+    roleClientBtn.addEventListener("click", () => setSelectedLoginRole("client"));
+    roleAdminBtn.addEventListener("click", () => setSelectedLoginRole("admin"));
+
+    function applyRoleClasses(role) {
+      document.body.classList.remove("role-client", "role-admin");
+      if (role === "admin") {
+        document.body.classList.add("role-admin");
+        currentRoleBadge.textContent = "Рөл: Админ";
+      } else if (role === "client") {
+        document.body.classList.add("role-client");
+        currentRoleBadge.textContent = "Рөл: Клиент";
+      } else {
+        currentRoleBadge.textContent = "Рөл: —";
+      }
+    }
+
+    function setSession(session) {
+      if (session && (session.role === "client" || session.role === "admin")) {
+        activeSession = session;
+        sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(session));
+        authGate.classList.add("hidden");
+        document.body.classList.remove("locked");
+        applyRoleClasses(session.role);
+        authError.textContent = "";
+        renderOrdersTable();
+        renderAiChat();
+      } else {
+        activeSession = null;
+        sessionStorage.removeItem(AUTH_SESSION_KEY);
+        applyRoleClasses(null);
+        authGate.classList.remove("hidden");
+        document.body.classList.add("locked");
+        loginInput.value = "";
+        passwordInput.value = "";
+        setSelectedLoginRole("client");
+        loginInput.focus();
+      }
+    }
+
+    try {
+      const savedSession = JSON.parse(sessionStorage.getItem(AUTH_SESSION_KEY) || "null");
+      if (savedSession && (savedSession.role === "client" || savedSession.role === "admin")) {
+        setSession(savedSession);
+      } else {
+        setSession(null);
+      }
+    } catch {
+      setSession(null);
+    }
+
+    loginForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const enteredLogin = loginInput.value.trim();
+      const enteredPass = passwordInput.value;
+      const creds = ROLE_CREDENTIALS[selectedLoginRole];
+
+      if (creds.logins.includes(enteredLogin) && creds.passwords.includes(enteredPass)) {
+        setSession({
+          role: selectedLoginRole,
+          user: enteredLogin
+        });
+      } else {
+        authError.textContent = `«${ROLE_CREDENTIALS[selectedLoginRole].label}» рөлі үшін логин немесе пароль қате.`;
+      }
+    });
+
+    logoutBtn.addEventListener("click", () => setSession(null));
+
+    function loadCitiesDb() {
+      try {
+        const raw = localStorage.getItem(DB_CITIES_KEY);
+        if (!raw) {
+          localStorage.setItem(DB_CITIES_KEY, JSON.stringify(DEFAULT_CITIES));
+          return [...DEFAULT_CITIES];
+        }
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) && parsed.length ? parsed : [...DEFAULT_CITIES];
+      } catch {
+        return [...DEFAULT_CITIES];
+      }
+    }
+
+    function saveCitiesDb(list) {
+      localStorage.setItem(DB_CITIES_KEY, JSON.stringify(list));
+    }
+
+    let citiesCache = loadCitiesDb();
+    let activeCityId = citiesCache[0]?.id ?? 1;
+
+    const cityTabs = document.getElementById("cityTabs");
+    const citySelect = document.getElementById("citySelect");
+    const cityWaCta = document.getElementById("cityWaCta");
+    const cityCodeEl = document.getElementById("cityCode");
+    const cityTitleEl = document.getElementById("cityTitle");
+    const cityDescEl = document.getElementById("cityDesc");
+    const cityAreaEl = document.getElementById("cityArea");
+    const cityTempEl = document.getElementById("cityTemp");
+    const cityDocksEl = document.getElementById("cityDocks");
+    const cityFeaturesEl = document.getElementById("cityFeatures");
+    const heroCityCountEl = document.getElementById("heroCityCount");
+    const heroCityListEl = document.getElementById("heroCityList");
+
+    function buildWaUrl(phone, text) {
+      const clean = String(phone || "77010000000").replace(/\D/g, "") || "77010000000";
+      return `https://wa.me/${clean}?text=${encodeURIComponent(text)}`;
+    }
+
+    function renderHeroCities() {
+      if (heroCityCountEl) heroCityCountEl.textContent = String(citiesCache.length);
+      if (heroCityListEl) {
+        heroCityListEl.textContent = citiesCache.map((c) => c.cityName).join(", ");
+      }
+    }
+
+    function renderCitySelect(selectedCityName) {
+      if (!citySelect) return;
+      citySelect.innerHTML = "";
+      citiesCache.forEach((c) => {
+        const opt = document.createElement("option");
+        opt.value = c.cityName;
+        opt.textContent = c.cityName;
+        if (selectedCityName && c.cityName === selectedCityName) {
+          opt.selected = true;
+        }
+        citySelect.appendChild(opt);
+      });
+    }
+
+    function renderCityBoard(city) {
+      if (!city) return;
+      activeCityId = city.id;
+      cityCodeEl.textContent = city.code || "ТЕРМИНАЛ";
+      cityTitleEl.textContent = city.title || city.cityName;
+      cityDescEl.textContent = city.desc || "";
+      cityAreaEl.textContent = city.area || "—";
+      cityTempEl.textContent = city.temp || "+10°C … +22°C";
+      cityDocksEl.textContent = city.docks || "8 доков";
+
+      cityFeaturesEl.innerHTML = "";
+      (city.features || []).forEach((feat) => {
+        const li = document.createElement("li");
+        li.textContent = feat;
+        cityFeaturesEl.appendChild(li);
+      });
+
+      cityWaCta.href = buildWaUrl(
+        city.waPhone,
+        `Здравствуйте! Нужен расчёт складского хранения в городе ${city.cityName}.`
+      );
+      cityWaCta.textContent = `WhatsApp — ${city.cityName}`;
+
+      renderCitySelect(city.cityName);
+      updateFormWaLink();
+    }
+
+    function renderCityTabs() {
+      cityTabs.innerHTML = "";
+      citiesCache.forEach((city) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.role = "tab";
+        btn.className = `city-btn${city.id === activeCityId ? " active" : ""}`;
+        btn.textContent = city.cityName;
+        btn.setAttribute("aria-selected", String(city.id === activeCityId));
+        btn.addEventListener("click", () => {
+          renderCityBoard(city);
+          renderCityTabs();
+        });
+        cityTabs.appendChild(btn);
+      });
+    }
+
+    const addCityForm = document.getElementById("addCityForm");
+    addCityForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (activeSession?.role !== "admin") return;
+
+      const nameInput = document.getElementById("newCityName");
+      const titleInput = document.getElementById("newCityTitle");
+      const areaInput = document.getElementById("newCityArea");
+      const waInput = document.getElementById("newCityWa");
+
+      const cityName = nameInput.value.trim();
+      const title = titleInput.value.trim();
+      const area = areaInput.value.trim();
+      const waPhone = (waInput.value.trim() || "77010000000").replace(/\D/g, "") || "77010000000";
+
+      if (!cityName || !title || !area) return;
+
+      const nextId = citiesCache.reduce((max, item) => Math.max(max, Number(item.id) || 0), 0) + 1;
+      const newCity = {
+        id: nextId,
+        cityName,
+        code: "ТЕРМИНАЛ · БАЗА",
+        title,
+        desc: `Региональный складской терминал в городе ${cityName} (${area}).`,
+        area,
+        temp: "+10°C … +22°C",
+        docks: "6 доков",
+        waPhone,
+        features: [
+          "Паллетное и напольное хранение",
+          "Круглосуточная охрана и видеонаблюдение",
+          "Оперативная обработка заявок"
+        ]
+      };
+
+      citiesCache.push(newCity);
+      saveCitiesDb(citiesCache);
+      activeCityId = newCity.id;
+
+      renderHeroCities();
+      renderCityTabs();
+      renderCityBoard(newCity);
+      addCityForm.reset();
+    });
+
+    const volumeInput = document.getElementById("volumeInput");
+    const nameInput = document.getElementById("nameInput");
+    const phoneInput = document.getElementById("phoneInput");
+    const formWaBtn = document.getElementById("formWaBtn");
+    const formStatus = document.getElementById("formStatus");
+    const warehouseForm = document.getElementById("warehouseForm");
+
+    function updateFormWaLink() {
+      const selectedCity = citySelect?.value || "Алматы";
+      const cityObj = citiesCache.find((c) => c.cityName === selectedCity);
+      const phone = cityObj?.waPhone || "77010000000";
+      const parts = [`Заявка на склад (${selectedCity})`];
+      if (volumeInput.value.trim()) parts.push(`Объём: ${volumeInput.value.trim()}`);
+      if (nameInput.value.trim()) parts.push(`Клиент: ${nameInput.value.trim()}`);
+      if (phoneInput.value.trim()) parts.push(`Тел: ${phoneInput.value.trim()}`);
+      formWaBtn.href = buildWaUrl(phone, parts.join(". "));
+    }
+
+    [citySelect, volumeInput, nameInput, phoneInput].forEach((el) => {
+      el?.addEventListener("input", updateFormWaLink);
+      el?.addEventListener("change", updateFormWaLink);
+    });
+
+    /* ===== СКЛАДСКОЙ AI-ПОМОЩНИК (ЛОГИКА) ===== */
+
+    const aiMessagesEl = document.getElementById("aiMessages");
+    const aiTypingEl = document.getElementById("aiTyping");
+    const aiChatForm = document.getElementById("aiChatForm");
+    const aiUserInput = document.getElementById("aiUserInput");
+    const aiClearBtn = document.getElementById("aiClearBtn");
+    const aiScopeLabel = document.getElementById("aiScopeLabel");
+
+    function getNowTime() {
+      return new Date().toLocaleTimeString("ru-RU", {
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    function loadAiChatDb() {
+      try {
+        const raw = localStorage.getItem(DB_AI_CHAT_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return parsed && typeof parsed === "object" ? parsed : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveAiChatDb(db) {
+      localStorage.setItem(DB_AI_CHAT_KEY, JSON.stringify(db));
+    }
+
+    function getCurrentChatKey() {
+      if (!activeSession) return "guest";
+      return activeSession.role === "admin" ? "admin" : `client_${activeSession.user}`;
+    }
+
+    function getDefaultGreeting() {
+      if (activeSession?.role === "admin") {
+        return "Сәлеметсіз бе, Админ! Складтық AI-көмекші дайын. Жаңа қалалар, терминалдар, тарифтер және клиент сұрақтары бойынша көмектесемін.";
+      }
+      return "Здравствуйте! Я складской AI-помощник ДАЛАЛОГИСТИК.\nПодскажу по ставкам, зонам хранения, городам терминалов, приёмке грузов и бронированию места.";
+    }
+
+    function getChatMessagesForCurrentUser() {
+      const db = loadAiChatDb();
+      const key = getCurrentChatKey();
+      if (!Array.isArray(db[key]) || db[key].length === 0) {
+        db[key] = [
+          {
+            sender: "bot",
+            text: getDefaultGreeting(),
+            time: getNowTime()
+          }
+        ];
+        saveAiChatDb(db);
+      }
+      return db[key];
+    }
+
+    function pushChatMessage(msg) {
+      const db = loadAiChatDb();
+      const key = getCurrentChatKey();
+      if (!Array.isArray(db[key])) db[key] = [];
+      db[key].push(msg);
+      saveAiChatDb(db);
+    }
+
+    function buildWarehouseAnswer(rawText) {
+      const q = rawText.toLowerCase().trim();
+
+      const matchedCity = citiesCache.find((c) =>
+        q.includes(String(c.cityName || "").toLowerCase())
+      );
+
+      if (matchedCity && (q.includes("цена") || q.includes("ставк") || q.includes("баға") || q.includes("сколько"))) {
+        return `Терминал «${matchedCity.title}» (${matchedCity.area}, ворота: ${matchedCity.docks}, режим: ${matchedCity.temp}).\nОриентиры ставок по сети:\n• Паллетное хранение: от 290 ₸ / паллето-место в сутки\n• Напольные сектора и кросс-докинг: от 2 400 ₸ / м² в месяц\n• Тёплые/охлаждаемые камеры: от 3 600 ₸ / м² в месяц`;
+      }
+
+      if (matchedCity) {
+        const feats = (matchedCity.features || []).map((f) => `• ${f}`).join("\n");
+        return `${matchedCity.title} (${matchedCity.code})\n${matchedCity.desc}\nПлощадь: ${matchedCity.area} · Режим: ${matchedCity.temp} · Ворот: ${matchedCity.docks}\n${feats}`;
+      }
+
+      if (
+        q.includes("цен") ||
+        q.includes("ставк") ||
+        q.includes("тариф") ||
+        q.includes("стоим") ||
+        q.includes("баға") ||
+        q.includes("паллет") ||
+        q.includes("м²") ||
+        q.includes("зоны")
+      ) {
+        return "Основные зоны хранения и ориентиры цен ДАЛАЛОГИСТИК:\n1. Паллетное ответхранение — от 290 ₸ за паллето-место / сутки (до 6 ярусов, адресное хранение по штрихкоду)\n2. Напольные сектора и кросс-докинг — от 2 400 ₸ за м² / месяц\n3. Тёплые и охлаждаемые камеры — от 3 600 ₸ за м² / месяц";
+      }
+
+      if (
+        q.includes("город") ||
+        q.includes("терминал") ||
+        q.includes("хаб") ||
+        q.includes("қала") ||
+        q.includes("площад") ||
+        q.includes("аудан")
+      ) {
+        const list = citiesCache
+          .map((c) => `• ${c.cityName}: ${c.area} (${c.docks}, ${c.temp})`)
+          .join("\n");
+        return `Сейчас в сети терминалов (${citiesCache.length}):\n${list}\nНажмите на вкладку города выше или напишите название города для подробностей.`;
+      }
+
+      if (
+        q.includes("приём") ||
+        q.includes("прием") ||
+        q.includes("брон") ||
+        q.includes("заяв") ||
+        q.includes("өтінім") ||
+        q.includes("оформ") ||
+        q.includes("заказ")
+      ) {
+        return "Чтобы забронировать место или рассчитать хранение:\n1. Выберите город склада и укажите объём (паллеты или м²).\n2. Заполните форму «Забронировать место» — заявка сохранится в системе.\n3. Либо напишите напрямую диспетчеру в WhatsApp (+7 701 000-00-00).";
+      }
+
+      if (
+        q.includes("wms") ||
+        q.includes("учёт") ||
+        q.includes("учет") ||
+        q.includes("охран") ||
+        q.includes("24/7") ||
+        q.includes("кросс") ||
+        q.includes("температур")
+      ) {
+        return "На складах ДАЛАЛОГИСТИК доступны:\n• Доступ и охрана 24/7, видеонаблюдение, КПП\n• WMS-учёт остатков, штрихкодирование и фотоотчёт приёмки\n• Кросс-докинг, комплектация для маркетплейсов и температурные зоны";
+      }
+
+      if (
+        q.includes("whatsapp") ||
+        q.includes("ватсап") ||
+        q.includes("телефон") ||
+        q.includes("контакт") ||
+        q.includes("байланыс") ||
+        q.includes("почт")
+      ) {
+        return "Контакты ДАЛАЛОГИСТИК:\n• WhatsApp: +7 (701) 000-00-00\n• Отдел аренды: +7 (727) 350-00-00\n• Telegram: @dalalogistic_kz\n• Email: dispatch@dalalogistic.kz";
+      }
+
+      if (q.includes("привет") || q.includes("сәлем") || q.includes("здравств")) {
+        return "Здравствуйте! Спросите меня о тарифах на паллеты и м², городах складов, приёмке грузов или бронировании места.";
+      }
+
+      const cityNames = citiesCache.map((c) => c.cityName).join(", ");
+      return `Могу подсказать по следующим темам:\n• Ставки и зоны хранения (паллеты от 290 ₸/сут, м² от 2 400 ₸/мес)\n• Терминалы в городах: ${cityNames}\n• Приёмка, кросс-докинг, WMS-учёт и охрана 24/7\n• Контакты и оформление заявки`;
+    }
+
+    function renderAiChat() {
+      if (!aiMessagesEl) return;
+      const isAdmin = activeSession?.role === "admin";
+      if (aiScopeLabel) {
+        aiScopeLabel.textContent = isAdmin
+          ? "Тарих: Админ"
+          : `Тарих: Клиент (${activeSession?.user || "client"})`;
+      }
+
+      const list = getChatMessagesForCurrentUser();
+      aiMessagesEl.innerHTML = "";
+
+      list.forEach((m) => {
+        const wrap = document.createElement("div");
+        wrap.className = `ai-msg ${m.sender === "user" ? "user" : "bot"}`;
+
+        const meta = document.createElement("div");
+        meta.className = "ai-msg-meta";
+        meta.textContent = `${m.sender === "user" ? "Сіз" : "AI-Көмекші"} · ${m.time || ""}`;
+
+        const bubble = document.createElement("div");
+        bubble.className = "ai-bubble";
+        bubble.textContent = m.text;
+
+        wrap.appendChild(meta);
+        wrap.appendChild(bubble);
+        aiMessagesEl.appendChild(wrap);
+      });
+
+      aiMessagesEl.scrollTop = aiMessagesEl.scrollHeight;
+    }
+
+    function askWarehouseAi(questionText) {
+      if (!activeSession) return;
+      const clean = String(questionText || "").trim();
+      if (!clean) return;
+
+      pushChatMessage({
+        sender: "user",
+        text: clean,
+        time: getNowTime()
+      });
+      renderAiChat();
+
+      aiTypingEl?.classList.add("active");
+      setTimeout(() => {
+        aiTypingEl?.classList.remove("active");
+        pushChatMessage({
+          sender: "bot",
+          text: buildWarehouseAnswer(clean),
+          time: getNowTime()
+        });
+        renderAiChat();
+      }, 450);
+    }
+
+    aiChatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = aiUserInput.value.trim();
+      if (!val) return;
+      aiUserInput.value = "";
+      askWarehouseAi(val);
+    });
+
+    document.querySelectorAll("[data-ai-q]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const q = btn.getAttribute("data-ai-q") || "";
+        askWarehouseAi(q);
+      });
+    });
+
+    aiClearBtn.addEventListener("click", () => {
+      if (!activeSession) return;
+      const db = loadAiChatDb();
+      const key = getCurrentChatKey();
+      db[key] = [
+        {
+          sender: "bot",
+          text: getDefaultGreeting(),
+          time: getNowTime()
+        }
+      ];
+      saveAiChatDb(db);
+      renderAiChat();
+    });
+
+    /* ===== ӨТІНІМДЕР БАЗАСЫ ===== */
+
+    function loadOrdersDb() {
+      try {
+        const raw = localStorage.getItem(DB_ORDERS_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveOrdersDb(list) {
+      localStorage.setItem(DB_ORDERS_KEY, JSON.stringify(list));
+    }
+
+    const ordersTableBody = document.getElementById("ordersTableBody");
+    const ordersCountEl = document.getElementById("ordersCount");
+    const clearOrdersBtn = document.getElementById("clearOrdersBtn");
+
+    function getVisibleOrders() {
+      const allOrders = loadOrdersDb();
+      if (!activeSession) return [];
+      if (activeSession.role === "admin") return allOrders;
+      return allOrders.filter((order) => (order.owner || "client") === activeSession.user);
+    }
+
+    function renderOrdersTable() {
+      const isAdmin = activeSession?.role === "admin";
+      const orders = getVisibleOrders();
+      ordersCountEl.textContent = String(orders.length);
+      ordersTableBody.innerHTML = "";
+
+      const colCount = isAdmin ? 7 : 5;
+
+      if (orders.length === 0) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = colCount;
+        td.style.color = "var(--muted)";
+        td.textContent = isAdmin ? "Өтінімдер әзірге жоқ." : "Сізде әзірге өтінімдер жоқ.";
+        tr.appendChild(td);
+        ordersTableBody.appendChild(tr);
+        return;
+      }
+
+      orders.forEach((order) => {
+        const tr = document.createElement("tr");
+
+        const cells = [order.createdAt || ""];
+        if (isAdmin) cells.push(order.owner || "client");
+        cells.push(order.city || "", order.volume || "", order.name || "", order.phone || "");
+
+        cells.forEach((val) => {
+          const td = document.createElement("td");
+          td.textContent = val;
+          tr.appendChild(td);
+        });
+
+        if (isAdmin) {
+          const actionTd = document.createElement("td");
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "del-btn";
+          delBtn.textContent = "Өшіру";
+          delBtn.addEventListener("click", () => {
+            const updated = loadOrdersDb().filter((item) => item.id !== order.id);
+            saveOrdersDb(updated);
+            renderOrdersTable();
+          });
+          actionTd.appendChild(delBtn);
+          tr.appendChild(actionTd);
+        }
+
+        ordersTableBody.appendChild(tr);
+      });
+    }
+
+    warehouseForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (activeSession?.role !== "client") return;
+
+      const newOrder = {
+        id: Date.now(),
+        owner: activeSession.user,
+        createdAt: new Date().toLocaleString("ru-RU", {
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit"
+        }),
+        city: citySelect.value,
+        volume: volumeInput.value.trim(),
+        name: nameInput.value.trim(),
+        phone: phoneInput.value.trim()
+      };
+
+      const orders = loadOrdersDb();
+      orders.unshift(newOrder);
+      saveOrdersDb(orders);
+      renderOrdersTable();
+
+      formStatus.textContent = `Өтінім сақталды (${newOrder.city} · ${newOrder.volume}).`;
+      warehouseForm.reset();
+      renderCitySelect(newOrder.city);
+      updateFormWaLink();
+    });
+
+    clearOrdersBtn.addEventListener("click", () => {
+      if (activeSession?.role !== "admin") return;
+      saveOrdersDb([]);
+      renderOrdersTable();
+      formStatus.textContent = "База тазартылды.";
+    });
+
+    document.querySelectorAll(".copy-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const text = btn.getAttribute("data-copy") || "";
+        const prev = btn.textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          btn.textContent = "Скопировано";
+        } catch {
+          btn.textContent = text;
+        }
+        setTimeout(() => {
+          btn.textContent = prev;
+        }, 1500);
+      });
+    });
+
+    renderHeroCities();
+    renderCityTabs();
+    renderCityBoard(citiesCache.find((c) => c.id === activeCityId) || citiesCache[0]);
+    renderOrdersTable();
+    renderAiChat();
+  </script>
+</body>
+</html>
